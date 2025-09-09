@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "459407467018",
+    "project_id": "todoap-225fe",
+    "storage_bucket": "todoap-225fe.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:459407467018:android:ca50a5291a3719e58bf5f3",
+        "android_client_info": {
+          "package_name": "hackathon.naver"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC9D-kWGBBtIcFkmt3GTv3mTwkKkS_eTrU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
