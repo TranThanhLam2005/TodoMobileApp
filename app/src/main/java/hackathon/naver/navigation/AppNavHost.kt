@@ -9,11 +9,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Summarize
+import androidx.compose.material.icons.filled.Task
 import androidx.compose.material.icons.outlined.Assessment
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Summarize
+import androidx.compose.material.icons.outlined.Task
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarDefaults
@@ -38,9 +38,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import hackathon.naver.presentation.home.HomeScreen
+import hackathon.naver.presentation.mode.SelectedModeScreen
 import hackathon.naver.presentation.profile.ProfileScreen
 import hackathon.naver.presentation.session.SessionScreen
-import hackathon.naver.presentation.summary.SummaryScreen
+import hackathon.naver.presentation.task.TaskScreen
 
 enum class AppDestination(
     val route: String,
@@ -51,7 +52,7 @@ enum class AppDestination(
 ) {
     HOME(Screen.HomeScreen.route, "Home", Icons.Outlined.Home, Icons.Filled.Home, "Home"),
     SESSION(Screen.SessionScreen.route, "Session", Icons.Outlined.Assessment, Icons.Filled.Assessment, "Session"),
-    SUMMARY(Screen.SummaryScreen.route, "Summary", Icons.Outlined.Summarize, Icons.Filled.Summarize, "Summary"),
+    SUMMARY(Screen.TaskScreen.route, "Task", Icons.Outlined.Task, Icons.Filled.Task, "Task"),
     PROFILE(Screen.ProfileScreen.route, "Profile", Icons.Outlined.Person, Icons.Filled.Person, "Profile")
 }
 
@@ -65,13 +66,18 @@ fun AppNavHost(
         AppDestination.entries.forEach { destination ->
             composable(destination.route) {
                 when (destination) {
-                    AppDestination.HOME -> HomeScreen()
+                    AppDestination.HOME -> HomeScreen(navController)
                     AppDestination.SESSION -> SessionScreen()
-                    AppDestination.SUMMARY -> SummaryScreen()
+                    AppDestination.SUMMARY -> TaskScreen()
                     AppDestination.PROFILE -> ProfileScreen()
 
                 }
             }
+        }
+        composable(Screen.SelectedModeScreen.route + "/{userId}"){
+            backStackEntry ->
+            val userId = backStackEntry.arguments?.getString("userId")
+            SelectedModeScreen(userId = userId, navController = navController)
         }
     }
 }

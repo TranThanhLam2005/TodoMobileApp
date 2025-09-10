@@ -9,6 +9,7 @@ sealed class Screen(val route: String){
     // App Screen
     object HomeScreen: Screen("home_screen")
     object SessionScreen: Screen("session_screen")
-    object SummaryScreen: Screen("summary_screen")
+    object TaskScreen: Screen("task_screen")
     object ProfileScreen: Screen("profile_screen")
+    object SelectedModeScreen: Screen("selected_mode_screen")
 }

@@ -61,6 +61,7 @@ fun RegisterScreen(
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var fullName by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
     var confirmPasswordVisible by remember { mutableStateOf(false) }
@@ -145,6 +146,23 @@ fun RegisterScreen(
                     unfocusedBorderColor = Color.LightGray
                 )
             )
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // full name field
+            OutlinedTextField(
+                value = fullName,
+                onValueChange = { fullName = it },
+                placeholder = { Text("Fullname") },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(50),
+                textStyle = TextStyle(fontSize = 16.sp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = Color.White,
+                    unfocusedContainerColor = Color.White,
+                    focusedBorderColor = Color(0xFFEC407A),
+                    unfocusedBorderColor = Color.LightGray
+                )
+            )
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -205,9 +223,9 @@ fun RegisterScreen(
                         Toast.makeText(context, "Passwords do not match", Toast.LENGTH_SHORT).show()
                         return@Button
                     }
-                    viewModel.register(email, password)
+                    viewModel.register(email, password, fullName)
                 },
-                enabled = email.isNotBlank() && password.isNotBlank() && confirmPassword.isNotBlank(),
+                enabled = email.isNotBlank() && fullName.isNotBlank() && password.isNotBlank() && confirmPassword.isNotBlank(),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(55.dp),
