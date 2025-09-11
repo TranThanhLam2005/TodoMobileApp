@@ -38,6 +38,7 @@ class RegisterViewModel @Inject constructor(
 
                 // 2️⃣ Create User object with default mode as null
                 val newUser = User(
+                    id = uid,
                     fullName = fullName,
                     email = email,
                     mode = null // No mode selected yet

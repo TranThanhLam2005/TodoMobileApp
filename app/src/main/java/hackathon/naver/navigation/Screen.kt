@@ -12,4 +12,5 @@ sealed class Screen(val route: String){
     object TaskScreen: Screen("task_screen")
     object ProfileScreen: Screen("profile_screen")
     object SelectedModeScreen: Screen("selected_mode_screen")
+    object PoroporoTimerScreen: Screen("poroporo_timer_screen")
 }

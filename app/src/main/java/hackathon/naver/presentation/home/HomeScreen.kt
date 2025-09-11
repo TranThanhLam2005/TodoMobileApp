@@ -154,7 +154,7 @@ fun HomeScreen(
                     // Big Cartoon Start Button
                     Button(
                         onClick = {
-
+                            navController.navigate(Screen.PoroporoTimerScreen.route)
                         },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFFFFA726),

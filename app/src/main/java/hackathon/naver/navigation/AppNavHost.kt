@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -42,6 +43,7 @@ import hackathon.naver.presentation.mode.SelectedModeScreen
 import hackathon.naver.presentation.profile.ProfileScreen
 import hackathon.naver.presentation.session.SessionScreen
 import hackathon.naver.presentation.task.TaskScreen
+import hackathon.naver.presentation.timer.PoroporoTimerScreen
 
 enum class AppDestination(
     val route: String,
@@ -60,14 +62,14 @@ enum class AppDestination(
 fun AppNavHost(
     navController: NavHostController,
     startDestination: AppDestination,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     NavHost(navController, startDestination = startDestination.route) {
         AppDestination.entries.forEach { destination ->
             composable(destination.route) {
                 when (destination) {
                     AppDestination.HOME -> HomeScreen(navController)
-                    AppDestination.SESSION -> SessionScreen()
+                    AppDestination.SESSION -> SessionScreen(navController)
                     AppDestination.SUMMARY -> TaskScreen()
                     AppDestination.PROFILE -> ProfileScreen()
 
@@ -78,6 +80,9 @@ fun AppNavHost(
             backStackEntry ->
             val userId = backStackEntry.arguments?.getString("userId")
             SelectedModeScreen(userId = userId, navController = navController)
+        }
+        composable(Screen.PoroporoTimerScreen.route){
+            PoroporoTimerScreen()
         }
     }
 }

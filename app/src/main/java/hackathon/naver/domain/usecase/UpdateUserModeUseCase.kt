@@ -9,6 +9,6 @@ class UpdateUserModeUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(userId: String, mode: UserMode) {
         userRepository.updateMode(userId, mode)
+        userRepository.cloneSessionsFromMode(userId, mode)
     }
-
 }

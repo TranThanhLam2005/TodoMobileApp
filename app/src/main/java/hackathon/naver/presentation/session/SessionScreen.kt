@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -31,18 +32,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavController
+import hackathon.naver.domain.model.Session
+import hackathon.naver.navigation.Screen
 
-data class SessionItem(val id: String, val title: String, val subtitle: String, val iconType: IconType)
-enum class IconType { PLAY, TIMER, STAR }
 
 @Composable
-fun SessionScreen(modifier: Modifier = Modifier) {
-    // sample sessions
-    val sessions = listOf(
-        SessionItem("s1", "Cartoon Warm-up", "5 min — quick stretch", IconType.PLAY),
-        SessionItem("s2", "Creative Sprint", "15 min — focus games", IconType.TIMER),
-        SessionItem("s3", "Fun Review", "8 min — recap & badges", IconType.STAR)
-    )
+fun SessionScreen(
+    navController: NavController
+) {
+    val viewModel: SessionViewModel = hiltViewModel()
+    val sessions by viewModel.sessions.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
+
 
     var selectedId by remember { mutableStateOf<String?>(null) }
 
@@ -52,89 +55,99 @@ fun SessionScreen(modifier: Modifier = Modifier) {
     )
 
     Box(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
             .background(backgroundBrush)
             .padding(20.dp)
     ) {
         // decorative floating blobs (cartoon-ish)
         CartoonBlobs()
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Text(
-                text = "Choose a Session",
-                fontSize = 34.sp,
-                fontWeight = FontWeight.ExtraBold,
-                fontFamily = FontFamily.Cursive,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(bottom = 12.dp)
-            )
-
-            Text(
-                text = "Short, playful sessions to brighten your day 🌟",
-                fontSize = 16.sp,
-                color = Color(0xFF6B6B6B),
-                modifier = Modifier.padding(bottom = 20.dp)
-            )
-
-            // Session list
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                sessions.forEach { item ->
-                    SessionCard(
-                        item = item,
-                        isSelected = selectedId == item.id,
-                        onClick = { selectedId = if (selectedId == item.id) null else item.id }
-                    )
-                }
+        if(isLoading){
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ){
+                CircularProgressIndicator(color = Color(0xFFEC407A))
             }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Big playful CTA (if a session selected)
-            val isAnySelected = selectedId != null
-            Card(
+        }else{
+            Column(
                 modifier = Modifier
-                    .height(54.dp)
-                    .width(220.dp)
-                    .scale(if (isAnySelected) 1.03f else 1.0f)
-                    .clickable(enabled = isAnySelected) { /* start session */ },
-                shape = RoundedCornerShape(30.dp),
-                colors = CardDefaults.cardColors(containerColor = if (isAnySelected) Color(0xFF6A8CFF) else Color(0xFFE0E0E0)),
-                elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+                    .fillMaxSize()
+                    .padding(horizontal = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
-                Row(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
+                Text(
+                    text = "Choose a Session",
+                    fontSize = 34.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontFamily = FontFamily.Cursive,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(bottom = 12.dp)
+                )
+
+                Text(
+                    text = "Short, playful sessions to brighten your day 🌟",
+                    fontSize = 16.sp,
+                    color = Color(0xFF6B6B6B),
+                    modifier = Modifier.padding(bottom = 20.dp)
+                )
+
+                // Session list
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.PlayArrow,
-                        contentDescription = "Start",
-                        tint = if (isAnySelected) Color.White else Color.DarkGray,
-                        modifier = Modifier.size(22.dp)
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text(
-                        text = if (isAnySelected) "Start Session" else "Pick a session",
-                        color = if (isAnySelected) Color.White else Color.DarkGray,
-                        fontWeight = FontWeight.Bold
-                    )
+                    sessions.forEach { item ->
+                        SessionCard(
+                            item = item,
+                            isSelected = selectedId == item.id,
+                            onClick = { selectedId = if (selectedId == item.id) null else item.id }
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                // Big playful CTA (if a session selected)
+                val isAnySelected = selectedId != null
+                Card(
+                    modifier = Modifier
+                        .height(54.dp)
+                        .width(220.dp)
+                        .scale(if (isAnySelected) 1.03f else 1.0f)
+                        .clickable(enabled = isAnySelected) {
+                            navController.navigate(Screen.PoroporoTimerScreen.route)
+                        },
+                    shape = RoundedCornerShape(30.dp),
+                    colors = CardDefaults.cardColors(containerColor = if (isAnySelected) Color(0xFF6A8CFF) else Color(0xFFE0E0E0)),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.PlayArrow,
+                            contentDescription = "Start",
+                            tint = if (isAnySelected) Color.White else Color.DarkGray,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = if (isAnySelected) "Start Session" else "Pick a session",
+                            color = if (isAnySelected) Color.White else Color.DarkGray,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
         }
     }
 }
 @Composable
-private fun SessionCard(item: SessionItem, isSelected: Boolean, onClick: () -> Unit) {
+private fun SessionCard(item: Session, isSelected: Boolean, onClick: () -> Unit) {
     val scale by animateFloatAsState(
         targetValue = if (isSelected) 1.03f else 1.0f,
         animationSpec = spring(stiffness = Spring.StiffnessLow, dampingRatio = Spring.DampingRatioMediumBouncy)
@@ -168,25 +181,21 @@ private fun SessionCard(item: SessionItem, isSelected: Boolean, onClick: () -> U
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    when (item.iconType) {
-                        IconType.PLAY -> Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White)
-                        IconType.TIMER -> Icon(Icons.Default.Timer, contentDescription = null, tint = Color.White)
-                        IconType.STAR -> Icon(Icons.Default.Star, contentDescription = null, tint = Color.White)
-                    }
+                    Icon(Icons.Default.Star, contentDescription = null, tint = Color.White)
                 }
 
                 Spacer(modifier = Modifier.width(14.dp))
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = item.title,
+                        text = item.session,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.ExtraBold,
                         fontFamily = FontFamily.Cursive
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = item.subtitle,
+                        text = item.description,
                         fontSize = 13.sp,
                         color = Color(0xFF6B6B6B)
                     )

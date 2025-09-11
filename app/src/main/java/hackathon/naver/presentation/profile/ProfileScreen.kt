@@ -19,12 +19,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
 import hackathon.naver.R
 
 @Composable
-fun ProfileScreen() {
-    val fullName = "Tran Thanh Lam"
-    val email = "lam@example.com"
+fun ProfileScreen(
+
+) {
+    val viewModel: ProfileViewModel = hiltViewModel()
+
+    val user by viewModel.user.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
+
 
     Box(
         modifier = Modifier
@@ -35,48 +41,57 @@ fun ProfileScreen() {
                 )
             )
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 24.dp).padding(top = 110.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-
-            // Header
-            Text(
-                text = "Your ZenDo Profile 🌈",
-                fontSize = 26.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = Color(0xFFEC407A),
-                textAlign = TextAlign.Center
-            )
-
-            Spacer(modifier = Modifier.height(32.dp))
-
-            // Avatar
-            Image(
-                painter = painterResource(id = R.drawable.avatar), // replace with real avatar
-                contentDescription = "Profile Avatar",
+        if(isLoading) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(color = Color(0xFFEC407A))
+            }
+        }else{
+            Column(
                 modifier = Modifier
-                    .size(120.dp)
-                    .clip(CircleShape)
-                    .background(Color.White)
-            )
+                    .fillMaxSize()
+                    .padding(horizontal = 24.dp).padding(top = 110.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
 
-            Spacer(modifier = Modifier.height(16.dp))
+                // Header
+                Text(
+                    text = "Your ZenDo Profile 🌈",
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color(0xFFEC407A),
+                    textAlign = TextAlign.Center
+                )
 
-            // Full Name
-            ProfileInfoCard(label = "Full Name", value = fullName)
+                Spacer(modifier = Modifier.height(32.dp))
 
-            Spacer(modifier = Modifier.height(12.dp))
+                // Avatar
+                Image(
+                    painter = painterResource(id = R.drawable.avatar), // replace with real avatar
+                    contentDescription = "Profile Avatar",
+                    modifier = Modifier
+                        .size(120.dp)
+                        .clip(CircleShape)
+                        .background(Color.White)
+                )
 
-            // Email
-            ProfileInfoCard(label = "Email", value = email)
+                Spacer(modifier = Modifier.height(16.dp))
 
-            Spacer(modifier = Modifier.height(20.dp))
+                // Full Name
+                user?.let { ProfileInfoCard(label = "Full Name", value = it.fullName) }
 
-            // Special: Mood of the Day
-            MoodCard()
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Email
+                user?.let { ProfileInfoCard(label = "Email", value = it.email) }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // Special: Mood of the Day
+                MoodCard()
+            }
         }
     }
 }
