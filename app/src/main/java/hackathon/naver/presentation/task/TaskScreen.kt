@@ -1,5 +1,6 @@
 package hackathon.naver.presentation.task
 
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.RestoreFromTrash
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -30,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,10 +45,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.hilt.navigation.compose.hiltViewModel
+import hackathon.naver.domain.model.Task
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -55,6 +60,7 @@ import java.util.Locale
 fun TaskScreen() {
     val viewModel: TaskViewModel = hiltViewModel()
     val sessions by viewModel.sessions.collectAsState()
+    val dailyTasks by viewModel.dailyTasks.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val daysOfWeek = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
 
@@ -71,6 +77,11 @@ fun TaskScreen() {
         set(Calendar.DAY_OF_MONTH, todayDate - todayIndex + selectedDay)
     }
 
+    val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+    val selectedDateString = dateFormat.format(selectedDate.time)
+    LaunchedEffect(selectedDay) {
+        viewModel.loadDataForDate(selectedDateString)
+    }
     val today = Calendar.getInstance()
 
     // Remove time components to compare only dates
@@ -107,6 +118,69 @@ fun TaskScreen() {
             )
             .padding(horizontal = 16.dp).padding(top = 60.dp)
     ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = dayLabel,
+                fontSize = 23.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.Black
+            )
+            Text(
+                text = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()).format(selected.time),
+                fontSize = 18.sp,
+                color = Color.Black,
+                fontWeight = FontWeight.Bold
+            )
+            IconButton(
+                onClick = {showAddTodayTask = true }
+            ) {
+                Icon(
+                    imageVector = Icons.Default.MoreHoriz,
+                    contentDescription = "More Options",
+                    tint = Color(0xFFff80ab)
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // --- Calendar Row ---
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            daysOfWeek.forEachIndexed { index, day ->
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(
+                            if (index == selectedDay) Color(0xFFff80ab) else Color.White.copy(0.5f)
+                        )
+                        .clickable { selectedDay = index } // ✅ user selects
+                        .padding(vertical = 8.dp, horizontal = 12.dp)
+                ) {
+                    Text(
+                        text = day,
+                        fontWeight = FontWeight.Bold,
+                        color = if (index == selectedDay) Color.White else Color.DarkGray
+                    )
+
+                    // Show actual dates (relative to today)
+                    val dateForDay = todayDate - todayIndex + index
+                    Text(
+                        text = dateForDay.toString(),
+                        color = if (index == selectedDay) Color.White else Color.Gray
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
         if(isLoading){
             Box(
                 modifier = Modifier.fillMaxSize(),
@@ -115,71 +189,6 @@ fun TaskScreen() {
                 CircularProgressIndicator(color = Color(0xFFEC407A))
             }
         }else {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = dayLabel,
-                    fontSize = 23.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.Black
-                )
-                Text(
-                    text = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()).format(selected.time),
-                    fontSize = 18.sp,
-                    color = Color.Black,
-                    fontWeight = FontWeight.Bold
-                )
-                IconButton(
-                    onClick = {showAddTodayTask = true }
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.MoreHoriz,
-                        contentDescription = "More Options",
-                        tint = Color(0xFFff80ab)
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // --- Calendar Row ---
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                daysOfWeek.forEachIndexed { index, day ->
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(
-                                if (index == selectedDay) Color(0xFFff80ab) else Color.White.copy(0.5f)
-                            )
-                            .clickable { selectedDay = index } // ✅ user selects
-                            .padding(vertical = 8.dp, horizontal = 12.dp)
-                    ) {
-                        Text(
-                            text = day,
-                            fontWeight = FontWeight.Bold,
-                            color = if (index == selectedDay) Color.White else Color.DarkGray
-                        )
-
-                        // Show actual dates (relative to today)
-                        val dateForDay = todayDate - todayIndex + index
-                        Text(
-                            text = dateForDay.toString(),
-                            color = if (index == selectedDay) Color.White else Color.Gray
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // --- Task List ---
-            // --- Sessions & Tasks ---
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(24.dp),
                 modifier = Modifier.fillMaxSize().padding(bottom = 110.dp)
@@ -214,10 +223,50 @@ fun TaskScreen() {
 
                             // Tasks inside session
                             sessionWithTasks.tasks.forEach { task ->
-                                TaskItem(taskName = task.task)
+                                TaskItem(
+                                    taskName = task.task,
+                                    isChecked = task.isDone,
+                                    onCheckedChange = { checked ->
+                                        // 1. Update UI immediately
+                                        viewModel.updateTaskLocally(sessionWithTasks.id, task.copy(isDone = checked))
+                                        viewModel.markTaskCompleted(sessionWithTasks.id, selectedDateString, task.copy(isDone = checked))
+                                    },
+                                    onDelete = {
+                                        viewModel.deletePermanentTaskLocally(task)
+                                        viewModel.deletePermanentTask(selectedDateString, sessionWithTasks.id, task)
+                                    }
+                                )
                                 Spacer(modifier = Modifier.height(8.dp))
                             }
                         }
+                    }
+                }
+                item{
+                    if(dailyTasks.isEmpty()) return@item
+                    // Session Title
+                    Text(
+                        text = "Daily Tasks",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFFEC407A),
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    dailyTasks.forEach { task ->
+                        DailyTaskItem(
+                            taskName = task.task,
+                            isChecked = task.isDone,
+                            onCheckedChange = { checked ->
+                                // 1. Update UI immediately
+                                viewModel.updateDailyTaskLocally(task.copy(isDone = checked))
+                                viewModel.markDailyTaskCompleted(selectedDateString, task.copy(isDone = checked))
+                            },
+                            onDelete = {
+                                viewModel.deleteDailyTaskLocally(task)
+                                viewModel.deleteDailyTask(selectedDateString, task)
+                            }
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
                     }
                 }
             }
@@ -228,8 +277,7 @@ fun TaskScreen() {
                 sessionId = showDialogForSession!!,
                 onDismiss = { showDialogForSession = null },
                 onAddTask = { newTask ->
-                    // 🔥 Save to Firestore here
-                    println("Task added to ${showDialogForSession}: $newTask")
+                    viewModel.addPermanentTask(selectedDateString, showDialogForSession!!, Task(task = newTask))
                 }
             )
         }
@@ -237,8 +285,7 @@ fun TaskScreen() {
             InputTodayTask(
                 onDismiss = { showAddTodayTask = false },
                 onAddTask = { newTask ->
-                    // 🔥 Save to Firestore here
-                    println("Task added to ${showDialogForSession}: $newTask")
+                    viewModel.addDailyTask(selectedDateString, Task(task = newTask))
                 }
             )
         }
@@ -246,8 +293,12 @@ fun TaskScreen() {
 }
 
 @Composable
-fun TaskItem(taskName: String) {
-    var checked by remember { mutableStateOf(false) }
+fun TaskItem(
+    taskName: String,
+    isChecked: Boolean,
+    onCheckedChange: (Boolean) -> Unit = {},
+    onDelete: () -> Unit = {}
+) {
 
     Row(
         modifier = Modifier
@@ -255,24 +306,98 @@ fun TaskItem(taskName: String) {
             .clip(RoundedCornerShape(20.dp))
             .background(Color.White.copy(alpha = 0.9f))
             .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Checkbox(
-            checked = checked,
-            onCheckedChange = { checked = it },
-            colors = CheckboxDefaults.colors(
-                checkedColor = Color(0xFFff80ab),
-                uncheckedColor = Color.Gray
+        Row(
+            modifier = Modifier.weight(1f), // 👈 give it flexible space
+            verticalAlignment = Alignment.CenterVertically,
+        ){
+            Checkbox(
+                checked = isChecked,
+                onCheckedChange = {onCheckedChange(it)},
+                colors = CheckboxDefaults.colors(
+                    checkedColor = Color(0xFFff80ab),
+                    uncheckedColor = Color.Gray
+                )
             )
-        )
-        Spacer(modifier = Modifier.width(12.dp))
-        Text(
-            text = taskName,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Bold,
-            color = if (checked) Color.Gray else Color.Black,
-            textDecoration = if (checked) TextDecoration.LineThrough else null
-        )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = taskName,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (isChecked) Color.Gray else Color.Black,
+                textDecoration = if (isChecked) TextDecoration.LineThrough else null,
+                maxLines = 1, // 👈 restrict to 1 line
+                overflow = TextOverflow.Ellipsis // 👈 show "..." if too long
+            )
+        }
+        IconButton(
+            onClick = { onDelete()}
+        ) {
+            Icon(
+                imageVector = Icons.Default.RestoreFromTrash,
+                contentDescription = "More Delete",
+                tint = Color(0xFFff80ab),
+                modifier = Modifier.size(30.dp)
+            )
+        }
+    }
+}
+
+@Composable
+fun DailyTaskItem(
+    taskName: String,
+    isChecked: Boolean,
+    onCheckedChange: (Boolean) -> Unit = {},
+    onDelete: () -> Unit = {}
+) {
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(Color.White.copy(alpha = 0.9f))
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(
+            modifier = Modifier.weight(1f), // 👈 give it flexible space
+            verticalAlignment = Alignment.CenterVertically,
+        ){
+            Checkbox(
+                checked = isChecked,
+                onCheckedChange = {onCheckedChange(it)},
+                colors = CheckboxDefaults.colors(
+                    checkedColor = Color(0xFFff80ab),
+                    uncheckedColor = Color.Gray
+                )
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = taskName,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (isChecked) Color.Gray else Color.Black,
+                textDecoration = if (isChecked) TextDecoration.LineThrough else null,
+                maxLines = 1, // 👈 restrict to 1 line
+                overflow = TextOverflow.Ellipsis // 👈 show "..." if too long
+            )
+        }
+
+        IconButton(
+            onClick = {
+                onDelete()
+            }
+        ) {
+            Icon(
+                imageVector = Icons.Default.RestoreFromTrash,
+                contentDescription = "More Delete",
+                tint = Color(0xFFff80ab),
+                modifier = Modifier.size(30.dp)
+            )
+        }
     }
 }
 
@@ -303,7 +428,6 @@ fun InputTaskDialog(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Input field
             // Input field
             TextField(
                 value = taskName,

@@ -16,6 +16,7 @@ import javax.inject.Inject
 class ProfileViewModel @Inject constructor(
     private val getUserInformationUseCase: GetUserInformationUseCase
 ) : ViewModel() {
+    private val firebaseAuth = FirebaseAuth.getInstance()
     private val _user = MutableStateFlow<User?>(null)
     val user: MutableStateFlow<User?> = _user
     private val _isLoading = MutableStateFlow(false)
@@ -26,6 +27,13 @@ class ProfileViewModel @Inject constructor(
         viewModelScope.launch {
             _isLoading.value = true
             _user.value = currentUserId?.let { getUserInformationUseCase(it) }
+            _isLoading.value = false
+        }
+    }
+    fun logout(){
+        viewModelScope.launch {
+            _isLoading.value = true
+            firebaseAuth.signOut()
             _isLoading.value = false
         }
     }

@@ -9,6 +9,9 @@ import hackathon.naver.domain.usecase.GetSessionsUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import javax.inject.Inject
 
 @HiltViewModel
@@ -23,8 +26,10 @@ class SessionViewModel @Inject constructor(
 
     fun loadSessions() {
         viewModelScope.launch {
+            val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+            val selectedDateString = dateFormat.format(Date())
             _isLoading.value = true
-            val sessions = currentUserId?.let { getSessionsUseCase(it) }
+            val sessions = currentUserId?.let { getSessionsUseCase(it, selectedDateString) }
             if (sessions != null) {
                 _sessions.value = sessions
             }

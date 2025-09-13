@@ -20,11 +20,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavController
 import hackathon.naver.R
+import hackathon.naver.navigation.Screen
 
 @Composable
 fun ProfileScreen(
-
+    rootNavController: NavController   // global navigation (logout)
 ) {
     val viewModel: ProfileViewModel = hiltViewModel()
 
@@ -90,7 +92,7 @@ fun ProfileScreen(
                 Spacer(modifier = Modifier.height(20.dp))
 
                 // Special: Mood of the Day
-                MoodCard()
+                MoodCard(rootNavController = rootNavController)
             }
         }
     }
@@ -126,7 +128,10 @@ fun ProfileInfoCard(label: String, value: String) {
 }
 
 @Composable
-fun MoodCard() {
+fun MoodCard(
+    rootNavController: NavController,
+    viewModel: ProfileViewModel = hiltViewModel()
+) {
     val moods = listOf("😎 Chill", "🌻 Happy", "🔥 Motivated", "🎉 Excited", "🧘 Calm")
     var moodIndex by remember { mutableStateOf((0..moods.lastIndex).random()) }
 
@@ -156,15 +161,36 @@ fun MoodCard() {
                 color = Color.White
             )
             Spacer(modifier = Modifier.height(8.dp))
-            Button(
-                onClick = { moodIndex = (moods.indices).random() },
-                shape = RoundedCornerShape(50),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color.White,
-                    contentColor = Color(0xFFEC407A)
-                )
-            ) {
-                Text("✨ Change Mood ✨")
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceAround,
+                verticalAlignment = Alignment.CenterVertically
+            ){
+                Button(
+                    onClick = { moodIndex = (moods.indices).random() },
+                    shape = RoundedCornerShape(50),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color.White,
+                        contentColor = Color(0xFFEC407A)
+                    )
+                ) {
+                    Text("✨ Change Mood ✨")
+                }
+                Button(
+                    onClick = {
+                        rootNavController.navigate(Screen.LoginScreen.route) {
+                            viewModel.logout()
+                            launchSingleTop = true
+                        }
+                    },
+                    shape = RoundedCornerShape(50),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color.White,
+                        contentColor = Color(0xFFEC407A)
+                    )
+                ) {
+                    Text("Logout")
+                }
             }
         }
     }

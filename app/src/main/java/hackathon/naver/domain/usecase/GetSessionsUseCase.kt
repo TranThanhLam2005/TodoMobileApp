@@ -6,5 +6,5 @@ import javax.inject.Inject
 class GetSessionsUseCase @Inject constructor(
     private val userRepository: UserRepository
 ) {
-    suspend operator fun invoke(userId: String) = userRepository.getSessions(userId)
+    suspend operator fun invoke(userId: String, today: String) = userRepository.getSessions(userId, today)
 }

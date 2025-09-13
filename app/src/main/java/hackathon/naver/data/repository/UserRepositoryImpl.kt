@@ -1,6 +1,8 @@
 package hackathon.naver.data.repository
 
+import android.os.Build
 import android.util.Log
+import androidx.annotation.RequiresApi
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import hackathon.naver.domain.model.Session
@@ -98,7 +100,7 @@ class UserRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun getSessions(userId: String): List<Session> {
+    override suspend fun getSessions(userId: String, today: String): List<Session> {
         return try {
             val userSessionsRef = firestore.collection(USERS_COLLECTION)
                 .document(userId)
@@ -114,9 +116,22 @@ class UserRepositoryImpl @Inject constructor(
                 // fetch tasks inside this session
                 val tasksSnapshot = sessionDoc.reference.collection("tasks").get().await()
                 val tasks = tasksSnapshot.documents.map { taskDoc ->
+                    val taskId = taskDoc.id
+                    val taskName = taskDoc.getString("task") ?: ""
+
+                    // check completion for this task on the given date
+                    val completionDoc = taskDoc.reference
+                        .collection("completions")
+                        .document(today)
+                        .get()
+                        .await()
+
+                    val isDone = completionDoc.exists() && completionDoc.getBoolean("isDone") == true
+
                     Task(
-                        id = taskDoc.id,
-                        task = taskDoc.getString("task") ?: ""
+                        id = taskId,
+                        task = taskName,
+                        isDone = isDone
                     )
                 }
 
@@ -130,6 +145,142 @@ class UserRepositoryImpl @Inject constructor(
         } catch (e: Exception) {
             e.printStackTrace()
             emptyList() // return empty if error
+        }
+    }
+
+    override suspend fun getDailyTasks(userId: String, today: String): List<Task> {
+        return try {
+            val tasksRef = firestore.collection(USERS_COLLECTION)
+                .document(userId)
+                .collection("dailyTasks")
+                .document(today)
+                .collection("tasks")
+
+            val snapshot = tasksRef.get().await()
+            snapshot.documents.mapNotNull {
+                it.toObject(Task::class.java)?.copy(id = it.id)
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            emptyList()
+        }
+    }
+
+    override suspend fun addDailyTasks(userId: String, today: String, task: Task) {
+        try {
+            val tasksRef = firestore.collection(USERS_COLLECTION)
+                .document(userId)
+                .collection("dailyTasks")
+                .document(today)
+                .collection("tasks")
+
+            val taskData = mapOf(
+                "task" to task.task,
+                "isDone" to task.isDone
+            )
+            tasksRef.add(taskData).await()
+        } catch (e: Exception) {
+            e.printStackTrace()
+            throw e
+        }
+    }
+
+    override suspend fun addPermanentTask(userId: String, sessionId: String, task: Task) {
+        try {
+            val tasksRef = firestore.collection(USERS_COLLECTION)
+                .document(userId)
+                .collection("sessions")
+                .document(sessionId)
+                .collection("tasks")
+
+            val taskData = mapOf(
+                "task" to task.task
+            )
+
+            tasksRef.add(taskData).await()
+
+        } catch (e: Exception) {
+            e.printStackTrace()
+            throw e
+        }
+    }
+    override suspend fun markTaskCompleted(userId: String, sessionId: String, today: String, task: Task) {
+        try {
+            val completionRef = task.id?.let {
+                firestore.collection(USERS_COLLECTION)
+                    .document(userId)
+                    .collection("sessions")
+                    .document(sessionId)   // assuming Task has sessionId
+                    .collection("tasks")
+                    .document(it)          // task must have Firestore docId
+                    .collection("completions")
+                    .document(today)
+            }            // use date as docId
+
+            // Store completion status (you can expand with more fields later if needed)
+            val completionData = mapOf(
+                "isDone" to true,
+            )
+            Log.d("Firestore", "✅ Completion data: $completionData")
+
+            if (completionRef != null) {
+                completionRef.set(completionData).await()
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            throw e
+        }
+    }
+
+    override suspend fun markDailyTaskCompleted(userId: String, today: String, task: Task) {
+        try {
+            val taskRef = task.id?.let {
+                firestore.collection(USERS_COLLECTION)
+                    .document(userId)
+                    .collection("dailyTasks")
+                    .document(today)
+                    .collection("tasks")
+                    .document(it)
+            } // make sure Task has a unique id
+
+            taskRef?.update("isDone", task.isDone)?.await()
+        } catch (e: Exception) {
+            // handle error (maybe rollback UI or show message)
+            e.printStackTrace()
+        }
+    }
+
+    override suspend fun deleteDailyTask(userId: String, today: String, task: Task) {
+        try {
+            task.id?.let { taskId ->
+                firestore.collection(USERS_COLLECTION)
+                    .document(userId)
+                    .collection("dailyTasks")
+                    .document(today)
+                    .collection("tasks")
+                    .document(taskId)
+                    .delete()
+                    .await()   // ✅ actually perform the delete
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    override suspend fun deletePermanentTask(userId: String, sessionId: String, task: Task) {
+        try {
+            task.id?.let { taskId ->
+                firestore.collection(USERS_COLLECTION)
+                    .document(userId)
+                    .collection("sessions")
+                    .document(sessionId)
+                    .collection("tasks")
+                    .document(taskId)
+                    .delete()
+                    .await()   // ✅ wait for Firestore delete to complete
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
         }
     }
 }

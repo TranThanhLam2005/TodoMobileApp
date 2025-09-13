@@ -24,7 +24,7 @@ fun Navigation(modifier: Modifier = Modifier) {
             RegisterScreen(navController)
         }
         composable(route = "main") {
-            AppNavigationBar()
+            AppNavigationBar(navController)
         }
     }
 }

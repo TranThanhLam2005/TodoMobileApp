@@ -63,6 +63,7 @@ fun AppNavHost(
     navController: NavHostController,
     startDestination: AppDestination,
     modifier: Modifier = Modifier,
+    rootNavController: NavController
 ) {
     NavHost(navController, startDestination = startDestination.route) {
         AppDestination.entries.forEach { destination ->
@@ -71,7 +72,7 @@ fun AppNavHost(
                     AppDestination.HOME -> HomeScreen(navController)
                     AppDestination.SESSION -> SessionScreen(navController)
                     AppDestination.SUMMARY -> TaskScreen()
-                    AppDestination.PROFILE -> ProfileScreen()
+                    AppDestination.PROFILE -> ProfileScreen(rootNavController)
 
                 }
             }
@@ -89,6 +90,7 @@ fun AppNavHost(
 
 @Composable
 fun AppNavigationBar(
+    rootNavController: NavController,
     modifier: Modifier = Modifier,
 ) {
     val navController = rememberNavController()
@@ -157,7 +159,8 @@ fun AppNavigationBar(
         AppNavHost(
             navController = navController,
             startDestination = startDestination,
-            modifier = Modifier.padding(contentPadding)
+            modifier = Modifier.padding(contentPadding),
+            rootNavController = rootNavController
         )
     }
 }
